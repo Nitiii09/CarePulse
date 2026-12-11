@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import axiosClient from '../api/axiosClient';
 import {
     Activity,
     CalendarCheck,
@@ -13,6 +15,11 @@ import {
 } from 'lucide-react';
 
 export default function HomePage() {
+    // Silently wake up Render backend as soon as visitor lands on Home Page
+    useEffect(() => {
+        axiosClient.get('/public/departments').catch(() => {});
+    }, []);
+
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
             {/* Top Navbar */}
