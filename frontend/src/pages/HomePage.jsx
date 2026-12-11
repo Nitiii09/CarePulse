@@ -47,7 +47,7 @@ export default function HomePage() {
                             Sign In
                         </Link>
                         <Link
-                            to="/register"
+                            to="/login"
                             className="px-4 py-2 text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm transition"
                         >
                             Book Appointment
@@ -78,7 +78,7 @@ export default function HomePage() {
 
                             <div className="mt-8 flex flex-wrap items-center gap-4">
                                 <Link
-                                    to="/register"
+                                    to="/login"
                                     className="inline-flex items-center gap-2 px-6 py-3.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl shadow-md transition"
                                 >
                                     Get Started as Patient
