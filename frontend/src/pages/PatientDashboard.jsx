@@ -39,6 +39,7 @@ export default function PatientDashboard() {
   const [deptError, setDeptError] = useState('');
   const [selectedDept, setSelectedDept] = useState('');
   const [doctors, setDoctors] = useState([]);
+  const [allDoctors, setAllDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
 
   // Doctor Profile Modal State
@@ -86,7 +87,11 @@ export default function PatientDashboard() {
     try {
       const query = deptId ? `?departmentId=${deptId}` : '';
       const res = await axiosClient.get(`/public/doctors${query}`);
-      setDoctors(Array.isArray(res.data) ? res.data : []);
+      const list = Array.isArray(res.data) ? res.data : [];
+      setDoctors(list);
+      if (!deptId) {
+        setAllDoctors(list);
+      }
     } catch (err) {
       console.error('Failed to load doctors', err);
       setDoctors([]);
@@ -126,7 +131,9 @@ export default function PatientDashboard() {
         }
 
         if (docRes.status === 'fulfilled') {
-          setDoctors(Array.isArray(docRes.value.data) ? docRes.value.data : []);
+          const list = Array.isArray(docRes.value.data) ? docRes.value.data : [];
+          setDoctors(list);
+          setAllDoctors(list);
         }
 
         if (appRes.status === 'fulfilled') {
@@ -482,11 +489,10 @@ export default function PatientDashboard() {
                           return (
                               <div
                                   key={doc.id}
-                                  onClick={() => handleSelectDoctor(doc)}
-                                  className={`bg-white p-5 rounded-2xl border transition cursor-pointer ${
+                                  className={`bg-white p-5 rounded-2xl border transition ${
                                       isSelected
                                           ? 'border-teal-600 ring-2 ring-teal-500/20 shadow-sm'
-                                          : 'border-slate-200 hover:border-teal-300 shadow-xs'
+                                          : 'border-slate-200 shadow-xs'
                                   }`}
                               >
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -522,11 +528,8 @@ export default function PatientDashboard() {
                                   <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
                                     <button
                                         type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setProfileDoctor(doc);
-                                        }}
-                                        className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:border-teal-400 hover:bg-teal-50/40 transition cursor-pointer inline-flex items-center gap-1"
+                                        onClick={() => setProfileDoctor(doc)}
+                                        className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:border-teal-500 hover:bg-teal-50 hover:text-teal-700 transition cursor-pointer inline-flex items-center gap-1"
                                     >
                                       <User className="w-3.5 h-3.5 text-teal-600" />
                                       <span>View Profile</span>
@@ -534,10 +537,11 @@ export default function PatientDashboard() {
 
                                     <button
                                         type="button"
+                                        onClick={() => handleSelectDoctor(doc)}
                                         className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition cursor-pointer ${
                                             isSelected
-                                                ? 'bg-teal-600 text-white'
-                                                : 'bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-700'
+                                                ? 'bg-teal-600 text-white shadow-xs'
+                                                : 'bg-slate-100 text-slate-700 hover:bg-teal-600 hover:text-white'
                                         }`}
                                     >
                                       {isSelected ? 'Viewing Slots' : 'Check Availability'}
@@ -559,8 +563,8 @@ export default function PatientDashboard() {
                           <Calendar className="w-10 h-10 text-slate-300 mx-auto mb-3" />
                           <h3 className="text-base font-semibold text-slate-800">Select a Doctor</h3>
                           <p className="text-xs text-slate-500 mt-1">
-                            Click on any doctor card on the left to check today&apos;s remaining slots,
-                            full-booking status, and upcoming schedule.
+                            Click &ldquo;Check Availability&rdquo; on any doctor card to view today&apos;s
+                            remaining slots, full-booking status, and upcoming schedule.
                           </p>
                         </div>
                     ) : (
@@ -785,6 +789,10 @@ export default function PatientDashboard() {
                       const bookedAtFormatted = formatBookedTimestamp(
                           app.bookedAt || app.createdAt || app.bookingTime
                       );
+                      const matchedDoctor =
+                          allDoctors.find((d) => d.id === app.doctorId) ||
+                          doctors.find((d) => d.id === app.doctorId);
+
                       return (
                           <div
                               key={app.id}
@@ -814,12 +822,14 @@ export default function PatientDashboard() {
                                   )}
                                 </div>
 
-                                <h3 className="text-lg font-bold text-slate-900">
-                                  {app.doctorName}{' '}
-                                  <span className="text-sm font-normal text-slate-500">
-                            ({app.departmentName} • {app.specializationName})
-                          </span>
-                                </h3>
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <h3 className="text-lg font-bold text-slate-900">
+                                    {app.doctorName}{' '}
+                                    <span className="text-sm font-normal text-slate-500">
+                              ({app.departmentName} • {app.specializationName})
+                            </span>
+                                  </h3>
+                                </div>
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
                           <span className="inline-flex items-center gap-1">
@@ -840,15 +850,29 @@ export default function PatientDashboard() {
                                 </div>
                               </div>
 
-                              {app.status === 'CONFIRMED' && (
-                                  <button
-                                      onClick={() => handleCancelAppointment(app.id)}
-                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer self-start"
-                                  >
-                                    <XCircle className="w-4 h-4" />
-                                    <span>Cancel Booking</span>
-                                  </button>
-                              )}
+                              <div className="flex flex-wrap items-center gap-2 self-start shrink-0">
+                                {matchedDoctor && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setProfileDoctor(matchedDoctor)}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-600 hover:text-white border border-teal-200 hover:border-teal-600 rounded-xl transition cursor-pointer"
+                                    >
+                                      <User className="w-3.5 h-3.5" />
+                                      <span>View Doctor Profile</span>
+                                    </button>
+                                )}
+
+                                {app.status === 'CONFIRMED' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCancelAppointment(app.id)}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 rounded-xl transition cursor-pointer"
+                                    >
+                                      <XCircle className="w-4 h-4" />
+                                      <span>Cancel Booking</span>
+                                    </button>
+                                )}
+                              </div>
                             </div>
 
                             {/* Consultation Summary: Patient Reason + Doctor Recommendation */}
@@ -989,6 +1013,7 @@ export default function PatientDashboard() {
                   <button
                       onClick={() => {
                         handleSelectDoctor(profileDoctor);
+                        setActiveTab('book');
                         setProfileDoctor(null);
                       }}
                       className="px-4 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl transition cursor-pointer"
